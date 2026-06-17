@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>凤山古街数字平台 | 二郎神文化沉浸式文旅 | 智游凤山</title>
+    <!-- 引入 Google Fonts 与 字体图标 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Playfair+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- 引入 GSAP 和 ScrollTrigger 实现高级滚动动效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #FDF8F0;  /* 暖米古韵底色 */
+            color: #2E241F;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #E6D9CF;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #BC9A6C;
+            border-radius: 8px;
+        }
+
+        /* 全屏区块容器 */
+        .section {
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 80px 5%;
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        /* 内容容器 */
+        .container {
+            max-width: 1300px;
+            width: 100%;
+            margin: 0 auto;
+            z-index: 2;
+        }
+
+        /* 装饰背景元素 */
+        .bg-pattern {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.08;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23BC9A6C" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>');
+            background-repeat: repeat;
+            background-size: 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 闽南红砖质感点缀 */
+        .section::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(188,154,108,0.08) 0%, rgba(253,248,240,0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 标题通用样式 */
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #B56A2E, #7D4A2A);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+            position: relative;
+            display: inline-block;
+        }
+        .section-sub {
+            font-size: 1.1rem;
+            color: #6B4E3A;
+            border-left: 4px solid #BC9A6C;
+            padding-left: 1rem;
+            margin-bottom: 2.5rem;
+            font-weight: 400;
+        }
+        .badge-ip {
+            background: rgba(188,154,108,0.2);
+            backdrop-filter: blur(4px);
+            padding: 0.25rem 1rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #9B6A3C;
+            width: fit-content;
+            margin-bottom: 1rem;
+        }
+
+        /* 卡片样式 玻璃质感 */
+        .glass-card {
+            background: rgba(255, 248, 240, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 32px;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.05);
+            border: 1px solid rgba(188,154,108,0.3);
+            transition: all 0.4s ease;
+        }
+        .glass-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 35px -12px rgba(0,0,0,0.2);
+            border-color: rgba(188,154,108,0.6);
+        }
+
+        /* 动效预制类 (用于滚动触发) */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s cubic-bezier(0.2, 0.9, 0.4, 1.1), transform 0.8s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .delay-100 { transition-delay: 0.1s; }
+        .delay-200 { transition-delay: 0.2s; }
+        .delay-300 { transition-delay: 0.3s; }
+
+        /* AR / 智慧模块网格 */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .feature-card {
+            background: white;
+            border-radius: 28px;
+            padding: 1.8rem;
+            text-align: center;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.02);
+            border: 1px solid #F0E3D8;
+        }
+        .feature-card i {
+            font-size: 2.5rem;
+            color: #BC9A6C;
+            margin-bottom: 1rem;
+        }
+
+        /* 命名组团展示 (可点击样式) */
+        .nameplate-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            margin: 2rem 0;
+        }
+        .nameplate {
+            background: #2E241F;
+            color: #F2E6DA;
+            padding: 0.6rem 1.4rem;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            backdrop-filter: blur(4px);
+            border-left: 3px solid #E3B57E;
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+        .nameplate:hover {
+            transform: translateY(-3px);
+            background: #4A362C;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+            border-left-color: #E8C184;
+        }
+        .nameplate span {
+            color: #E3B57E;
+            margin-right: 6px;
+        }
+
+        /* 导航栏 (点状) */
+        .nav-dots {
+            position: fixed;
+            right: 28px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            z-index: 100;
+        }
+        .nav-dot {
+            width: 10px;
+            height: 10px;
+            background: #D6C5B6;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .nav-dot.active, .nav-dot:hover {
+            background: #BC9A6C;
+            transform: scale(1.6);
+            box-shadow: 0 0 0 4px rgba(188,154,108,0.3);
+        }
+
+        /* ========= 模态框样式 (图片展示) ========= */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0.3s, opacity 0.3s ease;
+        }
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-container {
+            background: #FEF7F0;
+            max-width: 800px;
+            width: 90%;
+            border-radius: 42px;
+            overflow: hidden;
+            box-shadow: 0 30px 45px rgba(0,0,0,0.3);
+            transform: scale(0.9);
+            transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border: 1px solid rgba(188,154,108,0.5);
+        }
+        .modal-overlay.active .modal-container {
+            transform: scale(1);
+        }
+        .modal-img {
+            width: 100%;
+            height: auto;
+            max-height: 55vh;
+            object-fit: cover;
+            display: block;
+            border-bottom: 4px solid #E3B57E;
+        }
+        .modal-content {
+            padding: 1.8rem 2rem 2rem;
+        }
+        .modal-content h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.9rem;
+            color: #7D4A2A;
+            margin-bottom: 0.5rem;
+        }
+        .modal-content p {
+            color: #4E3E32;
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+        .modal-close {
+            background: #2E241F;
+            border: none;
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .modal-close:hover {
+            background: #BC9A6C;
+            color: #1E1814;
+        }
+
+        /* 全屏概念图模态框（特殊样式：全屏无边框） */
+        .fullscreen-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.92);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0.25s, opacity 0.25s ease;
+            cursor: pointer;
+        }
+        .fullscreen-modal.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .fullscreen-img {
+            max-width: 95vw;
+            max-height: 95vh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            transition: transform 0.2s;
+        }
+        .close-fullscreen {
+            position: absolute;
+            top: 30px;
+            right: 40px;
+            font-size: 2.5rem;
+            color: white;
+            background: none;
+            border: none;
+            cursor: pointer;
+            z-index: 2001;
+            transition: 0.2s;
+        }
+        .close-fullscreen:hover {
+            color: #BC9A6C;
+            transform: scale(1.1);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .section-title { font-size: 2.2rem; }
+            .container { padding: 0 1rem; }
+            .nav-dots { display: none; }
+            .feature-grid { gap: 1rem; }
+            .modal-content { padding: 1.2rem; }
+            .modal-content h3 { font-size: 1.5rem; }
+        }
+
+        /* 动画 */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(-15px); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(10px); }
+        }
+        .float-icon {
+            animation: float 3s ease-in-out infinite;
+        }
+        footer {
+            background: #1E1814;
+            color: #CBBAA8;
+            text-align: center;
+            padding: 2rem;
+            font-size: 0.85rem;
+        }
+        .btn-outline-gold {
+            border: 1px solid #BC9A6C;
+            background: transparent;
+            padding: 0.7rem 1.8rem;
+            border-radius: 40px;
+            font-weight: 500;
+            transition: all 0.3s;
+            color: #7D4A2A;
+            cursor: pointer;
+            display: inline-block;
+        }
+        .btn-outline-gold:hover {
+            background: #BC9A6C;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="nav-dots">
+    <div class="nav-dot" data-section="0"></div>
+    <div class="nav-dot" data-section="1"></div>
+    <div class="nav-dot" data-section="2"></div>
+    <div class="nav-dot" data-section="3"></div>
+    <div class="nav-dot" data-section="4"></div>
+    <div class="nav-dot" data-section="5"></div>
+    <div class="nav-dot" data-section="6"></div>
+</div>
+
+<!-- 第1屏：英雄封面区 -->
+<section class="section" id="hero">
+    <div class="bg-pattern"></div>
+    <div class="container" style="text-align: center;">
+        <div class="badge-ip" style="margin: 0 auto 1rem auto;">缘起古驿 · 再铸凤山</div>
+        <h1 class="section-title" style="font-size: 4.5rem; background: linear-gradient(135deg, #C2823A, #8B5A2E); background-clip: text; -webkit-background-clip: text;">凤山古街数字平台</h1>
+        <p style="font-size: 1.3rem; max-width: 700px; margin: 1.5rem auto; color: #4E3A2C;">海峡两岸信俗文化创新地 · 闽南侨乡生活美学复兴区</p>
+        <div class="nameplate-container" style="justify-content: center; gap: 0.8rem; flex-wrap: wrap;">
+            <div class="nameplate"><span>⚡</span> 二郎神IP</div>
+            <div class="nameplate"><span>🏮</span> 凤山祖庙祖庭</div>
+            <div class="nameplate"><span>📜</span> 驿路神话剧本游</div>
+            <div class="nameplate"><span>🤖</span> AR云游+智慧中枢</div>
+        </div>
+        <!-- 新增互动按钮：全屏概念设计 -->
+        <div style="margin-top: 2rem;">
+            <button id="conceptBtn" class="btn-outline-gold" style="font-size: 1rem; padding: 0.8rem 2rem;"><i class="fas fa-camera-retro"></i> 概念全景观摩 · 数字平台设计</button>
+        </div>
+        <div style="margin-top: 2rem;">
+            <i class="fas fa-chevron-down" style="color: #BC9A6C; font-size: 2rem; opacity: 0.7; animation: bounce 2s infinite;"></i>
+        </div>
+    </div>
+</section>
+
+<!-- 第2屏：文化统领 · 一个符号 (包含可点击的五组团，已按要求修改标题) -->
+<section class="section" id="culture">
+    <div class="container">
+        <div class="badge-ip">文化核心 · 统一符号</div>
+        <div class="section-title">凤山福地 · 古韵新生</div>
+        <div class="section-sub">以凤山庙 & 二郎神（清源真君）为魂，凝聚信仰、建筑、市井为一体，打造不可复制的文旅标识。</div>
+        
+        <div style="display: flex; flex-wrap: wrap; gap: 2rem; justify-content: space-between; margin-top: 2rem;">
+            <div style="flex:1; min-width: 200px;">
+                <i class="fas fa-cube fa-2x" style="font-size: 2.5rem; color:#BC9A6C;"></i>
+                <h3 style="margin: 1rem 0 0.5rem;">主IP符号</h3>
+                <p style="color: #5C483A;">二郎神“大使公” + 凤山庙飞檐 + 南洋骑楼拱廊，统一视觉与故事线。</p>
+            </div>
+            <div style="flex:1; min-width: 200px;">
+                <i class="fas fa-building" style="font-size: 2.5rem; color:#BC9A6C;"></i>
+                <h3 style="margin: 1rem 0 0.5rem;">建筑命名统一</h3>
+                <p style="color: #5C483A;">凤山集、清源居民宿·茶苑、临凤阁·私房菜、青源小筑·咖啡、神隐手作·剧本馆……古韵雅致，全平台一致呈现。</p>
+            </div>
+            <div style="flex:1; min-width: 200px;">
+                <i class="fas fa-scroll" style="font-size: 2.5rem; color:#BC9A6C;"></i>
+                <h3 style="margin: 1rem 0 0.5rem;">组团故事性</h3>
+                <p style="color: #5C483A;">从工业遗存到文旅空间，每一处皆为叙事节点。</p>
+            </div>
+        </div>
+        
+        <!-- 五大核心组团：可点击触发图片展示（文本已按需求修改） -->
+        <div class="nameplate-container fade-up delay-100">
+            <div class="nameplate" data-group="fengshanji"><span>🏯</span> 凤山集</div>
+            <div class="nameplate" data-group="fengmiaochenjing"><span>🏨</span> 清源居民宿·茶苑</div>
+            <div class="nameplate" data-group="fengjieyinghui"><span>🍽️</span> 临凤阁·私房菜</div>
+            <div class="nameplate" data-group="xianyuxiaozhu"><span>☕</span> 青源小筑·咖啡</div>
+            <div class="nameplate" data-group="miaodaoshibian"><span>🎭</span> 神隐手作·剧本馆</div>
+        </div>
+        
+        <div class="fade-up delay-200" style="margin-top: 2rem; background: #EFE2D4; border-radius: 48px; padding: 1rem 2rem; text-align: center;">
+            <i class="fas fa-crown"></i> “一个整体”战略：信仰朝圣+建筑风貌+市井生活+生态景观，数字平台统一运营收银、会员、智慧管理。<br>
+            <span style="font-size: 0.85rem;">✨ 点击上方五大组团，沉浸式查看实景意象 ✨</span>
+        </div>
+    </div>
+</section>
+
+<!-- 第3屏：AR云游凤山古街 -->
+<section class="section" id="ar">
+    <div class="container">
+        <div class="badge-ip">元宇宙沉浸 · 虚实相生</div>
+        <div class="section-title">AR云游 · 凤山幻境</div>
+        <div class="section-sub">二郎神亲自引路，剧本游解锁古街秘事，AR重现深青驿历史图景。</div>
+
+        <div class="feature-grid">
+            <div class="feature-card glass-card fade-up">
+                <i class="fas fa-route float-icon"></i>
+                <h3>AR实景导航 & 解谜</h3>
+                <p>手机识别古街建筑，虚拟“驿卒”或“二郎神”指引，触发隐藏剧情与数字藏品碎片。</p>
+                <div class="badge-ip" style="margin-top: 1rem;">寻驿 · 凤山</div>
+            </div>
+            <div class="feature-card glass-card fade-up delay-100">
+                <i class="fas fa-mask float-icon"></i>
+                <h3>“驿路神话”沉浸式剧本游</h3>
+                <p>化身驿丞/商贾/守庙人，AR线索+真人NPC互动，串联凤山庙→老街→湖畔，多结局互动。</p>
+            </div>
+            <div class="feature-card glass-card fade-up delay-200">
+                <i class="fas fa-camera-retro float-icon"></i>
+                <h3>AR历史叠影 & 神兽合影</h3>
+                <p>在旧司法所、碾米厂AR复原1930年代骑楼，与“哮天犬”虚拟合影，一键生成国潮大片。</p>
+            </div>
+        </div>
+        <div class="fade-up delay-300" style="text-align: center; margin-top: 2.5rem;">
+            <span style="background: #2E241F; padding: 0.5rem 1rem; border-radius: 60px; color: #EFDFCE; font-size: 0.8rem;"><i class="fas fa-star-of-life"></i> 两岸首个 “二郎神” 核心IP实景剧本游 · 2026升级登场</span>
+        </div>
+    </div>
+</section>
+
+<!-- 第4屏：智慧游览系统 -->
+<section class="section" id="smart">
+    <div class="container">
+        <div class="badge-ip">智慧中枢 · 一键畅游</div>
+        <div class="section-title">智游凤山 · 无界体验</div>
+        <div class="section-sub">动态导览 · 统一支付 · 智慧物业 · 游客服务零障碍</div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px,1fr)); gap: 1.8rem;">
+            <div class="glass-card fade-up" style="padding: 1.5rem;">
+                <i class="fas fa-map-marked-alt fa-2x" style="color:#BC9A6C;"></i>
+                <h3 style="margin: 1rem 0 0.5rem;">智慧导览+动态动线</h3>
+                <p>基于兴趣（美食/建筑/祈福）及实时人流，自动生成经典环线：凤山庙→老街→工坊→湖畔</p>
+            </div>
+            <div class="glass-card fade-up delay-100" style="padding: 1.5rem;">
+                <i class="fas fa-credit-card fa-2x" style="color:#BC9A6C;"></i>
+                <h3 style="margin: 1rem 0 0.5rem;">统一收银 & 会员积分</h3>
+                <p>微信/支付宝聚合支付，全街商户通积通兑，“清源客”会员体系，积分换文创+剧本杀权益。</p>
+            </div>
+            <div class="glass-card fade-up delay-200" style="padding: 1.5rem;">
+                <i class="fas fa-parking fa-2x" style="color:#BC9A6C;"></i>
+                <h3 style="margin: 1rem 0 0.5rem;">智慧停车 + 人流预警</h3>
+                <p>联动风景湖停车场，实时车位引导；热力图预警疏导，保障游览体验安全有序。</p>
+            </div>
+            <div class="glass-card fade-up delay-300" style="padding: 1.5rem;">
+                <i class="fas fa-calendar-check fa-2x" style="color:#BC9A6C;"></i>
+                <h3 style="margin: 1rem 0 0.5rem;">预约 & 排队系统</h3>
+                <p>“清源居”民宿预订、“临凤阁”包厢预约、非遗手作课程预约，减少等待时间。</p>
+            </div>
+        </div>
+        <div class="fade-up" style="margin-top: 2.5rem; background: rgba(188,154,108,0.1); border-radius: 60px; padding: 1rem 1.5rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <span><i class="fas fa-chart-line"></i> 物业联动：安防、保洁、能耗数字化</span>
+            <span><i class="fas fa-chart-pie"></i> 商户端数据洞察：消费画像+热力分析</span>
+            <span><i class="fas fa-hand-holding-usd"></i> 统一营销推广+社群分销</span>
+        </div>
+    </div>
+</section>
+
+<!-- 第5屏：数字平台核心功能矩阵 -->
+<section class="section" id="digital">
+    <div class="container">
+        <div class="badge-ip">数字生态 · 价值共创</div>
+        <div class="section-title">数智凤山引擎</div>
+        <div class="section-sub">会员 | 数字文创 | 商家赋能 | 线上节事 · 构筑文旅新基建</div>
+        <div class="feature-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px,1fr));">
+            <div class="glass-card fade-up" style="text-align: left; padding: 1.5rem;">
+                <i class="fas fa-gem fa-2x"></i>
+                <h3>“清源客”会员体系</h3>
+                <p>积分兑换AR皮肤、法物文创、剧本游隐藏剧情；邀请有礼，构建终身粉丝社群。</p>
+            </div>
+            <div class="glass-card fade-up delay-100" style="text-align: left; padding: 1.5rem;">
+                <i class="fas fa-cube fa-2x"></i>
+                <h3>数字祈福 · 区块链文创</h3>
+                <p>“凤山福牌”NFT线上请福，数字档案库/古街旧影NFT限量发行，文化资产活化。</p>
+            </div>
+            <div class="glass-card fade-up delay-200" style="text-align: left; padding: 1.5rem;">
+                <i class="fas fa-store fa-2x"></i>
+                <h3>商户SaaS赋能平台</h3>
+                <p>经营报表、消费画像、供应链对接；招商VR看铺，9大物业数据透明化，吸引品牌入驻。</p>
+            </div>
+            <div class="glass-card fade-up delay-300" style="text-align: left; padding: 1.5rem;">
+                <i class="fas fa-calendar-alt fa-2x"></i>
+                <h3>全年线上节事直播</h3>
+                <p>凤山祈福季、驿路神话剧本游大赛、百家宴线上打赏，云守庙计划增强信众黏性。</p>
+            </div>
+        </div>
+        <div class="nameplate-container fade-up" style="margin-top: 2rem;">
+            <div class="nameplate"><span>📱</span> 智游凤山小程序</div>
+            <div class="nameplate"><span>🌐</span> 社区共治平台</div>
+            <div class="nameplate"><span>📊</span> 数据驾驶舱</div>
+        </div>
+    </div>
+</section>
+
+<!-- 第6屏：四季活动 -->
+<section class="section" id="events">
+    <div class="container">
+        <div class="badge-ip">四季凤山 · 月月精彩</div>
+        <div class="section-title">凤山节事 · 生生不息</div>
+        <div class="section-sub">以活动带动流量，打造永不落幕的古街嘉年华</div>
+        <div style="display: grid; grid-template-columns: repeat(2,1fr); gap: 1.5rem; margin: 2rem 0;">
+            <div class="glass-card fade-up" style="padding: 1.2rem; background: linear-gradient(145deg, #FFF5EB, #FFEEDD);">
+                <i class="fas fa-leaf" style="color:#5F8B6F;"></i> <strong>春季 · 凤山祈福季</strong><br>
+                大使公金身巡游 | 元宵寻香火灯会 | 请火仪式观摩
+            </div>
+            <div class="glass-card fade-up delay-100" style="padding: 1.2rem;">
+                <i class="fas fa-umbrella-beach"></i> <strong>夏季 · 凤山纳凉季</strong><br>
+                深青驿国潮市集 | 海峡两岸信俗文化节 | 凤山光影秀
+            </div>
+            <div class="glass-card fade-up delay-200" style="padding: 1.2rem;">
+                <i class="fas fa-wheat-alt"></i> <strong>秋季 · 丰收集庆季</strong><br>
+                百家宴邻里节 | 驿路神话实景剧本游大赛 | 非遗答嘴鼓戏剧周
+            </div>
+            <div class="glass-card fade-up delay-300" style="padding: 1.2rem;">
+                <i class="fas fa-fire"></i> <strong>冬季 · 暖冬大吉季</strong><br>
+                凤山集年货节 | 跨年亮灯仪式 | 二郎神主题沉浸式戏剧
+            </div>
+        </div>
+        <div class="fade-up" style="text-align: center; margin-top: 1rem;">
+            <span class="btn-outline-gold" style="display: inline-block;"><i class="fas fa-play"></i> 凤山文化年历数字版 · 订阅活动提醒</span>
+        </div>
+    </div>
+</section>
+
+<!-- 第7屏：合作共赢 -->
+<section class="section" id="cooperation">
+    <div class="container" style="text-align: center;">
+        <div class="badge-ip" style="margin: 0 auto 1rem auto;">政企合作 · 共创未来</div>
+        <div class="section-title">“凤山模式” 全域赋能</div>
+        <div style="max-width: 800px; margin: 0 auto;">
+            <p style="font-size: 1.1rem;">政府主导、企业运营、社区参与、专业赋能。SPV合资公司统一打造“大物业+数字平台”，盘活闲置资产，实现文化、商业、社区三方共赢。</p>
+            <div style="display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin: 2rem 0;">
+                <div><i class="fas fa-chart-simple"></i> 资产增值30%+</div>
+                <div><i class="fas fa-users"></i> 新增就业岗位300+</div>
+                <div><i class="fas fa-handshake"></i> 两岸信俗交流基地</div>
+            </div>
+            <div class="glass-card" style="padding: 1rem; margin-top: 1rem;">
+                <i class="fas fa-globe"></i> 厦门文旅新名片 · 闽南文化活态展示窗 · 城央微度假目的地
+            </div>
+        </div>
+        <div style="margin-top: 2.5rem;">
+            <a href="#" style="text-decoration: none;" class="btn-outline-gold"><i class="fab fa-weixin"></i> 联系运营公司 · 角落商管</a>
+        </div>
+    </div>
+</section>
+
+<footer>
+    © 2026 凤山古街数字平台 | 集美灌口 · 缘起深青驿，再铸新凤山 | 智游凤山 开放共享 | 瑞禾文旅 角落商管
+</footer>
+
+<!-- 模态框结构（图片展示，用于五个组团） -->
+<div id="groupModal" class="modal-overlay">
+    <div class="modal-container">
+        <img id="modalImage" class="modal-img" src="" alt="组团意象">
+        <div class="modal-content">
+            <h3 id="modalTitle">凤山集</h3>
+            <p id="modalDesc"></p>
+            <button class="modal-close" id="closeModalBtn">关闭探索</button>
+        </div>
+    </div>
+</div>
+
+<!-- 全屏概念图模态框 -->
+<div id="fullscreenModal" class="fullscreen-modal">
+    <button id="closeFullscreenBtn" class="close-fullscreen">&times;</button>
+    <img id="fullscreenImg" class="fullscreen-img" src="" alt="数字平台概念设计">
+</div>
+
+<script>
+    // 初始化滚动触发动画 (Intersection Observer)
+    const fadeElements = document.querySelectorAll('.fade-up');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.15, rootMargin: "0px 0px -30px 0px" });
+    fadeElements.forEach(el => observer.observe(el));
+
+    // GSAP 滚动视觉增强
+    gsap.registerPlugin(ScrollTrigger);
+    gsap.utils.toArray('.section').forEach((section, i) => {
+        const title = section.querySelector('.section-title');
+        if (title) {
+            gsap.fromTo(title, 
+                { opacity: 0, y: 30 },
+                { 
+                    opacity: 1, y: 0, duration: 0.8, 
+                    scrollTrigger: {
+                        trigger: section,
+                        start: "top 85%",
+                        toggleActions: "play none none reverse"
+                    }
+                }
+            );
+        }
+        const badge = section.querySelector('.badge-ip');
+        if(badge && i>0){
+            gsap.from(badge, { scale: 0.8, opacity:0, duration: 0.6, scrollTrigger: { trigger: section, start: "top 80%" } });
+        }
+    });
+
+    // 导航圆点联动
+    const sections = document.querySelectorAll('.section');
+    const navDots = document.querySelectorAll('.nav-dot');
+    function updateActiveDot() {
+        let currentIndex = -1;
+        const scrollPosition = window.scrollY + window.innerHeight/3;
+        sections.forEach((sec, idx) => {
+            const offsetTop = sec.offsetTop;
+            const offsetBottom = offsetTop + sec.offsetHeight;
+            if(scrollPosition >= offsetTop && scrollPosition < offsetBottom) {
+                currentIndex = idx;
+            }
+        });
+        navDots.forEach((dot, i) => {
+            if(i === currentIndex) dot.classList.add('active');
+            else dot.classList.remove('active');
+        });
+    }
+    window.addEventListener('scroll', updateActiveDot);
+    updateActiveDot();
+    navDots.forEach((dot, idx) => {
+        dot.addEventListener('click', () => {
+            sections[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+
+    // ========= 五大组团图片及描述数据（完全按照用户要求修改） =========
+    // 注意：图片链接依然使用之前配置的云端链接或本地links文件夹，此处使用占位网络图片，用户可自行替换
+    const groupData = {
+        fengshanji: {
+            title: "凤山集",
+            desc: "从“食品厂”到“展陈集”，闽南文化、食品的精品呈现",
+            img: "links/fengshanji.png"   // 
+        },
+        fengmiaochenjing: {
+            title: "清源居民宿·茶苑",
+            desc: "从“加工厂”到“旅居所”，围合院落中的精品民宿",
+            img: "links/qingyuanju.png"
+        },
+        fengjieyinghui: {
+            title: "临凤阁·私房菜",
+            desc: "从“治兽所”到“宴客阁”，闽南乡土私房菜餐饮",
+            img: "links/linfengge.png"
+        },
+        xianyuxiaozhu: {
+            title: "青源小筑·咖啡",
+            desc: "从“企业站”到“休闲所”，悠闲自在的古街享受",
+            img: "links/qingyuanxiaozhu.png"
+        },
+        miaodaoshibian: {
+            title: "神隐手作·剧本馆",
+            desc: "从“卖货处”到“体验场”，非遗手作与剧本社交",
+            img: "links/yanhuo.png"
+        }
+    };
+
+    // 获取模态框元素
+    const modalOverlay = document.getElementById('groupModal');
+    const modalImage = document.getElementById('modalImage');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDesc = document.getElementById('modalDesc');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+
+    // 为五个可点击组团绑定事件 (data-group属性保持不变)
+    const groupTriggers = document.querySelectorAll('.nameplate[data-group]');
+    groupTriggers.forEach(trigger => {
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const groupKey = trigger.getAttribute('data-group');
+            if (groupData[groupKey]) {
+                const data = groupData[groupKey];
+                modalTitle.innerText = data.title;
+                modalDesc.innerText = data.desc;
+                modalImage.src = data.img;
+                modalImage.alt = data.title;
+                modalOverlay.classList.add('active');
+                gsap.fromTo('.modal-container', { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(0.6)" });
+            }
+        });
+    });
+
+    // 关闭普通模态框
+    const closeModal = () => {
+        modalOverlay.classList.remove('active');
+    };
+    closeModalBtn.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) closeModal();
+    });
+
+    // ========= 新增：全屏概念设计图片展示 =========
+    const fullscreenModal = document.getElementById('fullscreenModal');
+    const fullscreenImg = document.getElementById('fullscreenImg');
+    const conceptBtn = document.getElementById('conceptBtn');
+    const closeFullscreenBtn = document.getElementById('closeFullscreenBtn');
+
+    // 这里设置概念设计图片的URL（可替换为本地links或云端图片，默认使用一张优雅的抽象概念图）
+    // 用户可将此链接改为自己想要的图片地址（例如放到 links/ 文件夹中： "links/concept.jpg"）
+    const CONCEPT_IMAGE_URL = "links/11.png";  // 示例图片，请替换为实际概念设计图
+
+    conceptBtn.addEventListener('click', () => {
+        fullscreenImg.src = CONCEPT_IMAGE_URL;
+        fullscreenModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    });
+
+    const closeFullscreen = () => {
+        fullscreenModal.classList.remove('active');
+        document.body.style.overflow = '';
+    };
+    closeFullscreenBtn.addEventListener('click', closeFullscreen);
+    fullscreenModal.addEventListener('click', (e) => {
+        if (e.target === fullscreenModal) closeFullscreen();
+    });
+
+    // 确保加载时动画与可见元素
+    window.addEventListener('load', () => {
+        fadeElements.forEach(el => {
+            const rect = el.getBoundingClientRect();
+            if(rect.top < window.innerHeight - 100) {
+                el.classList.add('visible');
+                observer.unobserve(el);
+            }
+        });
+        ScrollTrigger.refresh();
+    });
+</script>
+</body>
+</html>
